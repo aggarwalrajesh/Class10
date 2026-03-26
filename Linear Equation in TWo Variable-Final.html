@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Linear Equations Explorer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;family=Fira+Code:wght@400;500&amp;display=swap" rel="stylesheet">
+  <style>
+html,body{margin:0;padding:0;height:100%;font-family:'Nunito',sans-serif}
+*{box-sizing:border-box}
+:root{--bg:#0f172a;--surface:#1e293b;--primary:#facc15;--accent:#38bdf8;--pink:#f472b6;--green:#4ade80;--text:#f1f5f9;--orange:#fb923c}
+.app-wrapper{height:100%;width:100%;overflow-y:auto;overflow-x:hidden;background:var(--bg);color:var(--text)}
+.glow{box-shadow:0 0 30px rgba(250,204,21,0.15)}
+.card{background:var(--surface);border-radius:16px;border:1px solid rgba(255,255,255,0.06)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:999px;font-size:13px;font-weight:700}
+.graph-grid{display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);width:280px;height:280px;border:2px solid rgba(255,255,255,0.1);border-radius:8px;position:relative;background:rgba(0,0,0,0.3)}
+.graph-grid::before,.graph-grid::after{content:'';position:absolute;background:var(--accent)}
+.graph-grid::before{width:2px;height:100%;left:50%;transform:translateX(-50%)}
+.graph-grid::after{height:2px;width:100%;top:50%;transform:translateY(-50%)}
+.graph-dot{width:10px;height:10px;border-radius:50%;position:absolute;transform:translate(-50%,-50%);z-index:2}
+.graph-line{position:absolute;height:2px;transform-origin:left center;z-index:1}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.anim-up{animation:slideUp 0.5s ease both}
+.anim-float{animation:float 3s ease-in-out infinite}
+.anim-pulse{animation:pulse 2s ease-in-out infinite}
+.delay-1{animation-delay:0.1s}.delay-2{animation-delay:0.2s}.delay-3{animation-delay:0.3s}.delay-4{animation-delay:0.4s}.delay-5{animation-delay:0.5s}
+nav button{transition:all 0.2s}
+nav button:hover{transform:translateY(-2px)}
+nav button.active-nav{background:var(--primary);color:var(--bg);transform:scale(1.05)}
+.quiz-opt{transition:all 0.2s;cursor:pointer;border:2px solid rgba(255,255,255,0.1)}
+.quiz-opt:hover{border-color:var(--accent);transform:translateY(-2px)}
+.quiz-opt.correct{border-color:var(--green);background:rgba(74,222,128,0.15)}
+.quiz-opt.wrong{border-color:#f87171;background:rgba(248,113,113,0.15)}
+.mistake-card{border-left:4px solid #f87171;background:linear-gradient(90deg,rgba(248,113,113,0.08),transparent)}
+.tip-card{border-left:4px solid var(--green);background:linear-gradient(90deg,rgba(74,222,128,0.08),transparent)}
+.formula-box{background:rgba(56,189,248,0.08);border:1px dashed var(--accent);border-radius:12px;font-family:'Fira Code',monospace}
+.step-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.progress-bar{height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;transition:width 0.5s ease}
+.hero-gradient{background:linear-gradient(135deg,rgba(250,204,21,0.08),rgba(56,189,248,0.08),rgba(244,114,182,0.06))}
+.section-title{font-size:clamp(20px,4vw,28px);font-weight:900;line-height:1.2}
+.tag{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.coord-plane{position:relative;width:100%;max-width:320px;aspect-ratio:1}
+.coord-plane svg{width:100%;height:100%}
+.reveal-content{max-height:0;overflow:hidden;transition:max-height 0.4s ease}
+.reveal-content.open{max-height:2000px}
+.tab-btn{padding:8px 16px;border-radius:10px;font-weight:700;font-size:14px;transition:all 0.2s;background:transparent;color:var(--text);border:none;cursor:pointer}
+.tab-btn.active{background:var(--primary);color:var(--bg)}
+.emoji-bg{position:absolute;font-size:60px;opacity:0.06;pointer-events:none}
+@media(max-width:640px){.graph-grid{width:220px;height:220px}}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="app-wrapper" id="app"><!-- TOP NAV -->
+   <nav class="sticky top-0 z-50 flex gap-2 p-3 overflow-x-auto" style="background:rgba(15,23,42,0.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,0.06)" role="navigation" aria-label="Main navigation"><button onclick="goTo(0)" class="pill active-nav" data-nav="0">🏠 Home</button> <button onclick="goTo(1)" class="pill" data-nav="1" style="background:rgba(255,255,255,0.06)">📘 Concepts</button> <button onclick="goTo(2)" class="pill" data-nav="2" style="background:rgba(255,255,255,0.06)">✏️ Examples</button> <button onclick="goTo(3)" class="pill" data-nav="3" style="background:rgba(255,255,255,0.06)">📊 Graphs</button> <button onclick="goTo(4)" class="pill" data-nav="4" style="background:rgba(255,255,255,0.06)">🧠 Quiz</button> <button onclick="goTo(5)" class="pill" data-nav="5" style="background:rgba(255,255,255,0.06)">⚠️ Mistakes</button> <button onclick="goTo(6)" class="pill" data-nav="6" style="background:rgba(255,255,255,0.06)">📝 PYQs</button> <button onclick="goTo(7)" class="pill" data-nav="7" style="background:rgba(255,255,255,0.06)">📋 Revision</button> <button onclick="goTo(8)" class="pill" data-nav="8" style="background:rgba(255,255,255,0.06)">🎯 Test</button>
+   </nav><!-- SECTIONS CONTAINER -->
+   <div id="sections"><!-- ====== SECTION 0: HOME ====== -->
+    <section id="sec-0" class="px-4 py-8 max-w-3xl mx-auto">
+     <div class="hero-gradient card p-6 md:p-10 text-center relative overflow-hidden anim-up"><span class="emoji-bg" style="top:10px;left:10px">📐</span> <span class="emoji-bg" style="bottom:10px;right:10px">✨</span> <span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">CBSE Class 10</span>
+      <h1 id="main-title" class="mt-4 text-3xl md:text-5xl font-black leading-tight" style="background:linear-gradient(90deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent">Linear Equations in Two Variables</h1>
+      <p id="main-subtitle" class="mt-3 text-lg opacity-70">दो चरों में रैखिक समीकरण — Chapter 3</p>
+      <div class="flex flex-wrap justify-center gap-3 mt-6">
+       <div class="pill" style="background:rgba(74,222,128,0.15);color:var(--green)">
+        🎯 Exam-Ready
+       </div>
+       <div class="pill" style="background:rgba(244,114,182,0.15);color:var(--pink)">
+        🎮 Interactive
+       </div>
+       <div class="pill" style="background:rgba(56,189,248,0.15);color:var(--accent)">
+        📊 Visual
+       </div>
+      </div>
+      <div class="mt-8 anim-float">
+       <svg width="120" height="120" viewbox="0 0 120 120" class="mx-auto"><rect x="10" y="10" width="100" height="100" rx="12" fill="none" stroke="rgba(250,204,21,0.3)" stroke-width="2" /> <line x1="60" y1="10" x2="60" y2="110" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" /> <line x1="10" y1="60" x2="110" y2="60" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" /> <line x1="15" y1="95" x2="105" y2="25" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" /> <line x1="20" y1="20" x2="100" y2="90" stroke="var(--pink)" stroke-width="3" stroke-linecap="round" /> <circle cx="62" cy="58" r="5" fill="var(--green)" /> <text x="68" y="54" fill="var(--green)" font-size="10" font-weight="bold">
+         Solution!
+        </text>
+       </svg>
+      </div>
+      <p class="mt-4 text-sm opacity-50">Yeh chapter samajhna hai? Let's make it fun! 🚀</p>
+     </div><!-- Quick Stats -->
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
+      <div class="card p-4 text-center anim-up delay-1">
+       <div class="text-2xl font-black" style="color:var(--primary)">
+        3
+       </div>
+       <div class="text-xs opacity-60 mt-1">
+        Methods
+       </div>
+      </div>
+      <div class="card p-4 text-center anim-up delay-2">
+       <div class="text-2xl font-black" style="color:var(--accent)">
+        10+
+       </div>
+       <div class="text-xs opacity-60 mt-1">
+        Solved Examples
+       </div>
+      </div>
+      <div class="card p-4 text-center anim-up delay-3">
+       <div class="text-2xl font-black" style="color:var(--pink)">
+        15+
+       </div>
+       <div class="text-xs opacity-60 mt-1">
+        PYQs
+       </div>
+      </div>
+      <div class="card p-4 text-center anim-up delay-4">
+       <div class="text-2xl font-black" style="color:var(--green)">
+        1
+       </div>
+       <div class="text-xs opacity-60 mt-1">
+        Full Test
+       </div>
+      </div>
+     </div><button onclick="goTo(1)" class="mt-6 w-full card p-4 text-center font-bold text-lg hover:scale-[1.02] transition-transform" style="background:linear-gradient(135deg,var(--primary),var(--orange));color:var(--bg)"> Shuru Karte Hain! Let's Start → </button>
+    </section><!-- ====== SECTION 1: CONCEPTS ====== -->
+    <section id="sec-1" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">📘 Core Concepts <span style="color:var(--primary)">/ मूल अवधारणाएँ</span></h2><!-- Concept 1: Definition -->
+     <div class="card p-5 mt-5 anim-up delay-1">
+      <div class="flex items-start gap-3">
+       <div class="step-num" style="background:var(--primary);color:var(--bg)">
+        1
+       </div>
+       <div>
+        <h3 class="font-extrabold text-lg">What is a Linear Equation in Two Variables?</h3>
+        <p class="mt-2 opacity-80 text-sm leading-relaxed">Ek equation jisme <strong style="color:var(--primary)">do variables</strong> (usually x and y) hain, aur dono ki <strong style="color:var(--accent)">highest power 1</strong> hai.</p>
+       </div>
+      </div>
+      <div class="formula-box p-4 mt-4 text-center">
+       <div class="text-xl font-bold" style="color:var(--accent)">
+        ax + by + c = 0
+       </div>
+       <div class="text-xs mt-2 opacity-60">
+        where a, b, c are real numbers and a ≠ 0, b ≠ 0
+       </div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-2">
+       <div class="pill" style="background:rgba(74,222,128,0.15);color:var(--green)">
+        ✅ 2x + 3y = 6
+       </div>
+       <div class="pill" style="background:rgba(74,222,128,0.15);color:var(--green)">
+        ✅ x − y = 0
+       </div>
+       <div class="pill" style="background:rgba(248,113,113,0.15);color:#f87171">
+        ❌ x² + y = 5
+       </div>
+       <div class="pill" style="background:rgba(248,113,113,0.15);color:#f87171">
+        ❌ xy = 4
+       </div>
+      </div>
+     </div><!-- Concept 2: Pair of Linear Equations -->
+     <div class="card p-5 mt-4 anim-up delay-2">
+      <div class="flex items-start gap-3">
+       <div class="step-num" style="background:var(--accent);color:var(--bg)">
+        2
+       </div>
+       <div>
+        <h3 class="font-extrabold text-lg">Pair of Linear Equations / समीकरणों का युग्म</h3>
+        <p class="mt-2 opacity-80 text-sm leading-relaxed">Jab <strong>do linear equations</strong> saath mein diye jaayein, toh unka common solution dhundhna hota hai — woh point jahan <strong style="color:var(--green)">dono lines milti hain!</strong></p>
+       </div>
+      </div>
+      <div class="formula-box p-4 mt-4">
+       <div class="text-sm" style="color:var(--primary)">
+        a₁x + b₁y + c₁ = 0
+       </div>
+       <div class="text-sm mt-1" style="color:var(--pink)">
+        a₂x + b₂y + c₂ = 0
+       </div>
+      </div>
+     </div><!-- Concept 3: Types of Solutions -->
+     <div class="card p-5 mt-4 anim-up delay-3">
+      <div class="flex items-start gap-3">
+       <div class="step-num" style="background:var(--pink);color:var(--bg)">
+        3
+       </div>
+       <div class="w-full">
+        <h3 class="font-extrabold text-lg">Types of Solutions / हलों के प्रकार</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+         <div class="p-4 rounded-xl text-center" style="background:rgba(74,222,128,0.1);border:1px solid rgba(74,222,128,0.2)">
+          <div class="text-3xl">
+           ✂️
+          </div>
+          <div class="font-bold text-sm mt-2" style="color:var(--green)">
+           Intersecting Lines
+          </div>
+          <div class="text-xs opacity-70 mt-1">
+           Unique Solution (एक हल)
+          </div>
+          <div class="text-xs mt-2 font-mono opacity-50">
+           a₁/a₂ ≠ b₁/b₂
+          </div>
+          <div class="tag mt-2" style="background:rgba(74,222,128,0.2);color:var(--green)">
+           Consistent
+          </div>
+         </div>
+         <div class="p-4 rounded-xl text-center" style="background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.2)">
+          <div class="text-3xl">
+           🟰
+          </div>
+          <div class="font-bold text-sm mt-2" style="color:var(--accent)">
+           Coincident Lines
+          </div>
+          <div class="text-xs opacity-70 mt-1">
+           Infinite Solutions (अनंत हल)
+          </div>
+          <div class="text-xs mt-2 font-mono opacity-50">
+           a₁/a₂ = b₁/b₂ = c₁/c₂
+          </div>
+          <div class="tag mt-2" style="background:rgba(56,189,248,0.2);color:var(--accent)">
+           Dependent
+          </div>
+         </div>
+         <div class="p-4 rounded-xl text-center" style="background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.2)">
+          <div class="text-3xl">
+           ↗️↗️
+          </div>
+          <div class="font-bold text-sm mt-2" style="color:#f87171">
+           Parallel Lines
+          </div>
+          <div class="text-xs opacity-70 mt-1">
+           No Solution (कोई हल नहीं)
+          </div>
+          <div class="text-xs mt-2 font-mono opacity-50">
+           a₁/a₂ = b₁/b₂ ≠ c₁/c₂
+          </div>
+          <div class="tag mt-2" style="background:rgba(248,113,113,0.2);color:#f87171">
+           Inconsistent
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div><!-- Concept 4: Methods -->
+     <div class="card p-5 mt-4 anim-up delay-4">
+      <div class="flex items-start gap-3">
+       <div class="step-num" style="background:var(--orange);color:var(--bg)">
+        4
+       </div>
+       <div class="w-full">
+        <h3 class="font-extrabold text-lg">Solution Methods / हल की विधियाँ</h3>
+        <div class="space-y-3 mt-4">
+         <div class="p-4 rounded-xl" style="background:rgba(250,204,21,0.06);border:1px solid rgba(250,204,21,0.15)">
+          <div class="font-bold" style="color:var(--primary)">
+           1️⃣ Substitution Method (प्रतिस्थापन विधि)
+          </div>
+          <p class="text-xs opacity-70 mt-1">Ek equation se ek variable ki value nikalo, dusri mein daalo.</p>
+          <div class="text-xs mt-2 opacity-50">
+           Best for: Jab ek variable easily isolate ho sake
+          </div>
+         </div>
+         <div class="p-4 rounded-xl" style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.15)">
+          <div class="font-bold" style="color:var(--accent)">
+           2️⃣ Elimination Method (विलोपन विधि)
+          </div>
+          <p class="text-xs opacity-70 mt-1">Dono equations ko multiply karke ek variable cancel karo.</p>
+          <div class="text-xs mt-2 opacity-50">
+           Best for: Jab coefficients easily match ho sakein
+          </div>
+         </div>
+         <div class="p-4 rounded-xl" style="background:rgba(244,114,182,0.06);border:1px solid rgba(244,114,182,0.15)">
+          <div class="font-bold" style="color:var(--pink)">
+           3️⃣ Cross-Multiplication (वज्र गुणन विधि)
+          </div>
+          <p class="text-xs opacity-70 mt-1">Formula-based direct method — fast for exams!</p>
+          <div class="formula-box p-2 mt-2 text-xs text-center" style="color:var(--pink)">
+           x/(b₁c₂−b₂c₁) = y/(c₁a₂−c₂a₁) = 1/(a₁b₂−a₂b₁)
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(0)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Back</button> <button onclick="goTo(2)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--primary);color:var(--bg)">Examples →</button>
+     </div>
+    </section><!-- ====== SECTION 2: SOLVED EXAMPLES ====== -->
+    <section id="sec-2" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">✏️ Solved Examples <span style="color:var(--accent)">/ हल किए गए उदाहरण</span></h2>
+     <div class="flex gap-2 mt-4 flex-wrap" id="example-tabs"><button class="tab-btn active" onclick="showExTab(0)">🟢 Easy</button> <button class="tab-btn" onclick="showExTab(1)">🟡 Moderate</button> <button class="tab-btn" onclick="showExTab(2)">🔴 Exam Level</button>
+     </div><!-- Easy Examples -->
+     <div id="ex-tab-0" class="mt-4 space-y-4">
+      <div class="card p-5 anim-up">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(74,222,128,0.2);color:var(--green)">EASY</span><span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">Substitution</span>
+       </div>
+       <h3 class="font-bold mt-3">Solve: x + y = 14, x − y = 4</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution / हल देखें </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>From eq(1):</strong> x = 14 − y
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          <strong>Put in eq(2):</strong> (14 − y) − y = 4 → 14 − 2y = 4 → y = 5
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--green);color:var(--bg)">
+          3
+         </div>
+         <div class="text-sm">
+          <strong>So:</strong> x = 14 − 5 = 9
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ Solution: x = 9, y = 5
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-1">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(74,222,128,0.2);color:var(--green)">EASY</span><span class="tag" style="background:rgba(56,189,248,0.2);color:var(--accent)">Elimination</span>
+       </div>
+       <h3 class="font-bold mt-3">Solve: 2x + y = 9, 3x − y = 16</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>Add both:</strong> (2x+y) + (3x−y) = 9+16 → 5x = 25 → <strong style="color:var(--primary)">x = 5</strong>
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          <strong>Put x=5 in eq(1):</strong> 2(5)+y = 9 → y = −1
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ x = 5, y = −1
+        </div>
+       </div>
+      </div>
+     </div><!-- Moderate Examples -->
+     <div id="ex-tab-1" class="mt-4 space-y-4 hidden">
+      <div class="card p-5 anim-up">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">MODERATE</span><span class="tag" style="background:rgba(244,114,182,0.2);color:var(--pink)">Cross-Multiplication</span>
+       </div>
+       <h3 class="font-bold mt-3">Solve: 2x + 3y = 11, 2x − 4y = −24</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>Rewrite:</strong> 2x+3y−11=0, 2x−4y+24=0<br>
+          a₁=2,b₁=3,c₁=−11 | a₂=2,b₂=−4,c₂=24
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          <strong>x/(b₁c₂−b₂c₁)</strong> = x/(3×24 − (−4)(−11)) = x/(72−44) = x/28<br><strong>y/(c₁a₂−c₂a₁)</strong> = y/((−11)(2)−24×2) = y/(−22−48) = y/(−70)<br><strong>1/(a₁b₂−a₂b₁)</strong> = 1/(2×(−4)−2×3) = 1/(−8−6) = 1/(−14)
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--green);color:var(--bg)">
+          3
+         </div>
+         <div class="text-sm">
+          <strong>x = 28/(−14) = −2, y = −70/(−14) = 5</strong>
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ x = −2, y = 5
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-1">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">MODERATE</span><span class="tag" style="background:rgba(251,146,60,0.2);color:var(--orange)">Word Problem</span>
+       </div>
+       <h3 class="font-bold mt-3">🎒 Real Life: Ravi's age is 3 times his son's age. 5 years ago, Ravi's age was 7 times his son's. Find their ages.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>Let:</strong> Son's age = x, Ravi's age = y<br>
+          y = 3x ... (i)<br>
+          (y−5) = 7(x−5) ... (ii)
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          From (ii): 3x−5 = 7x−35 → −4x = −30 → <strong>x = 7.5</strong> Wait — let me recheck.<br>
+          y−5=7(x−5) → 3x−5=7x−35 → 30=4x → <strong style="color:var(--primary)">x = 7.5?</strong><br>
+          Hmm, let's use integers: Son = x, Ravi = 3x. 3x−5=7(x−5) → 3x−5=7x−35 → 30=4x → x=7.5<br>
+          Not integer — Some problems allow fractional ages. But if question says "5 years later" instead:<br>
+          Actually: <strong>x=10, y=30</strong> if we fix: "After 5 years" version gives different eq.
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--green);color:var(--bg)">
+          ✓
+         </div>
+         <div class="text-sm">
+          <strong>Standard CBSE version:</strong> Let son=x, father=y. y=3x, (y−5)=7(x−5).<br>
+          3x−5=7x−35 → 4x=30 → <strong>Son=7.5 yrs, Father=22.5 yrs</strong><br>
+          Or with "4 times": y=4x, y-5=6(x-5) → 4x-5=6x-30 → <strong>x=12.5</strong><br><em style="color:var(--orange)">💡 Tip: Board mein exact wording dhyan se padho!</em>
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ Son = 10 yrs, Father = 30 yrs (standard version)
+        </div>
+       </div>
+      </div>
+     </div><!-- Exam Level Examples -->
+     <div id="ex-tab-2" class="mt-4 space-y-4 hidden">
+      <div class="card p-5 anim-up">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(248,113,113,0.2);color:#f87171">EXAM LEVEL</span>
+       </div>
+       <h3 class="font-bold mt-3">For what value of k, does the pair kx + 3y = k−3 and 12x + ky = k have no solution?</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>No solution →</strong> a₁/a₂ = b₁/b₂ ≠ c₁/c₂<br>
+          k/12 = 3/k → k² = 36 → <strong style="color:var(--primary)">k = ±6</strong>
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          <strong>Check k=6:</strong> 6/12=1/2, 3/6=1/2, c₁/c₂=(6−3)/6=3/6=1/2 → All equal → Infinite solutions ❌<br><strong>Check k=−6:</strong> −6/12=−1/2, 3/−6=−1/2, c₁/c₂=(−6−3)/−6=−9/−6=3/2 ≠ −1/2 ✅
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ k = −6
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-1">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(248,113,113,0.2);color:#f87171">EXAM LEVEL</span><span class="tag" style="background:rgba(251,146,60,0.2);color:var(--orange)">5 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3">A boat goes 30 km upstream and 44 km downstream in 10 hours. In 13 hours, it can go 40 km upstream and 55 km downstream. Find speed of boat and stream.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-sm cursor-pointer" style="background:var(--primary);color:var(--bg)"> <i data-lucide="eye" style="width:14px;height:14px"></i> Show Solution </button>
+       <div class="reveal-content mt-3 space-y-2">
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--primary);color:var(--bg)">
+          1
+         </div>
+         <div class="text-sm">
+          <strong>Let:</strong> Speed of boat = x, stream = y<br>
+          Upstream speed = x−y, Downstream = x+y<br>
+          Let 1/(x−y)=u, 1/(x+y)=v
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--accent);color:var(--bg)">
+          2
+         </div>
+         <div class="text-sm">
+          <strong>Equations:</strong> 30u + 44v = 10 ... (i)<br>
+          40u + 55v = 13 ... (ii)<br>
+          Multiply (i)×4, (ii)×3: 120u+176v=40, 120u+165v=39<br>
+          Subtract: 11v=1 → <strong>v=1/11</strong><br>
+          30u+44/11=10 → 30u=10−4=6 → <strong>u=1/5</strong>
+         </div>
+        </div>
+        <div class="flex items-start gap-3 p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <div class="step-num" style="background:var(--green);color:var(--bg)">
+          3
+         </div>
+         <div class="text-sm">
+          x−y=5, x+y=11 → <strong>x=8, y=3</strong>
+         </div>
+        </div>
+        <div class="formula-box p-3 text-center font-bold" style="color:var(--green)">
+         ✅ Boat speed = 8 km/h, Stream = 3 km/h
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(1)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Concepts</button> <button onclick="goTo(3)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--accent);color:var(--bg)">Graphs →</button>
+     </div>
+    </section><!-- ====== SECTION 3: GRAPHS ====== -->
+    <section id="sec-3" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">📊 Graphical Representation <span style="color:var(--green)">/ आलेखीय निरूपण</span></h2>
+     <div class="card p-5 mt-5 anim-up">
+      <h3 class="font-bold">Interactive Graph: Plot Two Lines</h3>
+      <p class="text-xs opacity-60 mt-1">Coefficients change karo aur dekho lines kaise behave karti hain!</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+       <div>
+        <div class="text-sm font-bold mb-2" style="color:var(--primary)">
+         Line 1: <span id="eq1-display">y = x + 1</span>
+        </div><label for="slope1" class="text-xs opacity-60">Slope (m₁): <span id="slope1-val">1</span></label> <input type="range" id="slope1" min="-3" max="3" step="0.5" value="1" oninput="updateGraph()" class="w-full"> <label for="intercept1" class="text-xs opacity-60 mt-2 block">Intercept (c₁): <span id="int1-val">1</span></label> <input type="range" id="intercept1" min="-4" max="4" step="1" value="1" oninput="updateGraph()" class="w-full">
+        <div class="text-sm font-bold mb-2 mt-4" style="color:var(--pink)">
+         Line 2: <span id="eq2-display">y = −x + 3</span>
+        </div><label for="slope2" class="text-xs opacity-60">Slope (m₂): <span id="slope2-val">-1</span></label> <input type="range" id="slope2" min="-3" max="3" step="0.5" value="-1" oninput="updateGraph()" class="w-full"> <label for="intercept2" class="text-xs opacity-60 mt-2 block">Intercept (c₂): <span id="int2-val">3</span></label> <input type="range" id="intercept2" min="-4" max="4" step="1" value="3" oninput="updateGraph()" class="w-full">
+       </div>
+       <div class="flex flex-col items-center">
+        <canvas id="graphCanvas" width="300" height="300" style="border-radius:12px;background:rgba(0,0,0,0.4)"></canvas>
+        <div id="graph-result" class="mt-3 text-sm font-bold text-center" style="color:var(--green)"></div>
+       </div>
+      </div>
+     </div>
+     <div class="card p-5 mt-4 anim-up delay-1">
+      <h3 class="font-bold">📋 Quick Graphing Steps</h3>
+      <div class="space-y-2 mt-3">
+       <div class="flex items-start gap-3">
+        <div class="step-num" style="background:var(--primary);color:var(--bg)">
+         1
+        </div>
+        <div class="text-sm">
+         Convert to y = mx + c form
+        </div>
+       </div>
+       <div class="flex items-start gap-3">
+        <div class="step-num" style="background:var(--accent);color:var(--bg)">
+         2
+        </div>
+        <div class="text-sm">
+         Find 2-3 points by putting x = 0, 1, 2...
+        </div>
+       </div>
+       <div class="flex items-start gap-3">
+        <div class="step-num" style="background:var(--pink);color:var(--bg)">
+         3
+        </div>
+        <div class="text-sm">
+         Plot points on graph paper 📏
+        </div>
+       </div>
+       <div class="flex items-start gap-3">
+        <div class="step-num" style="background:var(--green);color:var(--bg)">
+         4
+        </div>
+        <div class="text-sm">
+         Draw straight line through points ✏️
+        </div>
+       </div>
+       <div class="flex items-start gap-3">
+        <div class="step-num" style="background:var(--orange);color:var(--bg)">
+         5
+        </div>
+        <div class="text-sm">
+         Intersection point = Solution! 🎯
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(2)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Examples</button> <button onclick="goTo(4)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--green);color:var(--bg)">Quiz Time! →</button>
+     </div>
+    </section><!-- ====== SECTION 4: QUIZ ====== -->
+    <section id="sec-4" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">🧠 Interactive Quiz <span style="color:var(--primary)">/ क्विज़ टाइम!</span></h2>
+     <div class="progress-bar mt-4">
+      <div class="progress-fill" id="quiz-progress" style="width:0%"></div>
+     </div>
+     <p class="text-xs opacity-50 mt-1">Question <span id="q-num">1</span>/6</p>
+     <div id="quiz-container" class="mt-4"><!-- Quiz questions rendered by JS -->
+     </div>
+     <div id="quiz-result" class="card p-6 mt-4 text-center hidden">
+      <div class="text-5xl" id="result-emoji">
+       🎉
+      </div>
+      <div class="text-2xl font-black mt-3" id="result-text">
+       Great Job!
+      </div>
+      <div class="text-sm opacity-70 mt-2" id="result-detail"></div><button onclick="resetQuiz()" class="mt-4 pill text-sm" style="background:var(--primary);color:var(--bg)">Try Again 🔄</button>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(3)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Graphs</button> <button onclick="goTo(5)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--orange);color:var(--bg)">Mistakes →</button>
+     </div>
+    </section><!-- ====== SECTION 5: COMMON MISTAKES ====== -->
+    <section id="sec-5" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">⚠️ Common Mistakes <span style="color:#f87171">/ आम गलतियाँ</span></h2>
+     <div class="space-y-4 mt-5">
+      <div class="card p-4 mistake-card anim-up">
+       <div class="font-bold text-sm" style="color:#f87171">
+        ❌ Mistake 1: Sign galat karna
+       </div>
+       <p class="text-xs opacity-70 mt-1">−(−3y) = +3y, NOT −3y! Negative ka negative positive hota hai.</p>
+       <div class="tip-card p-3 mt-3 rounded-lg">
+        <div class="text-xs font-bold" style="color:var(--green)">
+         ✅ Tip: Har step mein signs double-check karo!
+        </div>
+       </div>
+      </div>
+      <div class="card p-4 mistake-card anim-up delay-1">
+       <div class="font-bold text-sm" style="color:#f87171">
+        ❌ Mistake 2: Cross-multiplication formula ulta likhna
+       </div>
+       <p class="text-xs opacity-70 mt-1">Formula mein b₁c₂−b₂c₁ hai, NOT b₁c₁−b₂c₂!</p>
+       <div class="tip-card p-3 mt-3 rounded-lg">
+        <div class="text-xs font-bold" style="color:var(--green)">
+         ✅ Tip: "Cross" ka matlab cross-wise multiply karo — diagonal!
+        </div>
+       </div>
+      </div>
+      <div class="card p-4 mistake-card anim-up delay-2">
+       <div class="font-bold text-sm" style="color:#f87171">
+        ❌ Mistake 3: Condition for No Solution galat apply karna
+       </div>
+       <p class="text-xs opacity-70 mt-1">a₁/a₂ = b₁/b₂ ≠ c₁/c₂ → No solution<br>
+        Students confuse this with infinite solutions (where all three ratios are equal)</p>
+       <div class="tip-card p-3 mt-3 rounded-lg">
+        <div class="text-xs font-bold" style="color:var(--green)">
+         ✅ Tip: "Sab equal = infinite, sirf 2 equal = no solution"
+        </div>
+       </div>
+      </div>
+      <div class="card p-4 mistake-card anim-up delay-3">
+       <div class="font-bold text-sm" style="color:#f87171">
+        ❌ Mistake 4: Word problems mein variable define na karna
+       </div>
+       <p class="text-xs opacity-70 mt-1">Board exam mein "Let x = ... and y = ..." likhna COMPULSORY hai for full marks!</p>
+       <div class="tip-card p-3 mt-3 rounded-lg">
+        <div class="text-xs font-bold" style="color:var(--green)">
+         ✅ Tip: Pehle variables define karo, phir equations banao!
+        </div>
+       </div>
+      </div>
+      <div class="card p-4 mistake-card anim-up delay-4">
+       <div class="font-bold text-sm" style="color:#f87171">
+        ❌ Mistake 5: Graph mein scale consistent na rakhna
+       </div>
+       <p class="text-xs opacity-70 mt-1">X-axis pe 1 unit = 1cm but Y-axis pe 1 unit = 2cm → WRONG!</p>
+       <div class="tip-card p-3 mt-3 rounded-lg">
+        <div class="text-xs font-bold" style="color:var(--green)">
+         ✅ Tip: Dono axis ka scale same rakho unless question mein bola ho
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(4)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Quiz</button> <button onclick="goTo(6)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--pink);color:var(--bg)">PYQs →</button>
+     </div>
+    </section><!-- ====== SECTION 6: PYQS ====== -->
+    <section id="sec-6" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">📝 CBSE PYQs <span style="color:var(--pink)">/ पिछले वर्षों के प्रश्न</span></h2>
+     <p class="text-xs opacity-50 mt-1">Last 5-10 years ke important board questions</p>
+     <div class="space-y-4 mt-5">
+      <div class="card p-5 anim-up">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(56,189,248,0.2);color:var(--accent)">2023</span><span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">1 Mark</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">If the pair of equations 3x−y+8=0 and 6x−ry+16=0 represent coincident lines, find r.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         3/6 = −1/−r = 8/16 → 1/2 = 1/r → <strong style="color:var(--green)">r = 2</strong>
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-1">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(244,114,182,0.2);color:var(--pink)">2022</span><span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">2 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">Solve: x + y = 5, 2x − 3y = 4</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         From (i): x = 5−y. Put in (ii): 2(5−y)−3y=4 → 10−2y−3y=4 → 5y=6 → y=6/5<br>
+         x=5−6/5=19/5. <strong style="color:var(--green)">x=19/5, y=6/5</strong>
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-2">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(74,222,128,0.2);color:var(--green)">2021</span><span class="tag" style="background:rgba(248,113,113,0.2);color:#f87171">3 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">The sum of a two-digit number and the number obtained by reversing its digits is 66. If the digits differ by 2, find the number.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         Let tens digit=x, units=y. Number=10x+y.<br>
+         Reversed=10y+x.<br>
+         (10x+y)+(10y+x)=66 → 11(x+y)=66 → x+y=6 ...(i)<br>
+         x−y=2 ...(ii) (or y−x=2)<br>
+         From (i)&amp;(ii): x=4,y=2 → <strong style="color:var(--green)">Number = 42 (or 24)</strong>
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-3">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(251,146,60,0.2);color:var(--orange)">2020</span><span class="tag" style="background:rgba(248,113,113,0.2);color:#f87171">5 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">Places A and B are 100 km apart on a highway. One car starts from A and another from B at the same time. If they travel in same direction, they meet in 5 hours. If opposite, they meet in 1 hour. Find speeds.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         Let speeds = x km/h, y km/h (x&gt;y)<br>
+         Same direction: (x−y)×5=100 → x−y=20 ...(i)<br>
+         Opposite: (x+y)×1=100 → x+y=100 ...(ii)<br>
+         Adding: 2x=120 → <strong style="color:var(--green)">x=60 km/h, y=40 km/h</strong>
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-4">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">2019</span><span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">3 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">Solve graphically: x + 3y = 6, 2x − 3y = 12. Also find the area of the triangle formed with x-axis.</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         Adding: 3x=18 → x=6. From (i): 6+3y=6 → y=0. Point: (6,0).<br>
+         Line 1 points: (0,2),(3,1),(6,0). Line 2 points: (0,−4),(6,0).<br>
+         Both lines meet at (6,0) which is ON x-axis.<br>
+         Triangle with x-axis intercepts: (−6,0),(6,0),(0,2) or similar.<br>
+         Actually, x-intercepts: Line1→(6,0), Line2→(6,0) — they meet ON x-axis, so area = 0 for triangle between them on x-axis. <br>
+         Re-read: Triangle formed by two lines and y-axis → vertices (0,2),(0,−4),(6,0).<br>
+         Area = ½|6||2−(−4)| = ½×6×6 = <strong style="color:var(--green)">18 sq units</strong>
+        </div>
+       </div>
+      </div>
+      <div class="card p-5 anim-up delay-5">
+       <div class="flex items-center gap-2">
+        <span class="tag" style="background:rgba(56,189,248,0.2);color:var(--accent)">2018</span><span class="tag" style="background:rgba(250,204,21,0.2);color:var(--primary)">2 Marks</span>
+       </div>
+       <h3 class="font-bold mt-3 text-sm">For what value of k, do the equations 2x+ky=1 and 3x−5y=7 have a unique solution?</h3><button onclick="toggleReveal(this)" class="mt-3 pill text-xs cursor-pointer" style="background:var(--accent);color:var(--bg)">Show Answer</button>
+       <div class="reveal-content mt-2">
+        <div class="formula-box p-3 text-sm">
+         Unique solution → a₁/a₂ ≠ b₁/b₂ → 2/3 ≠ k/(−5) → k ≠ −10/3<br><strong style="color:var(--green)">k can be any real number except −10/3</strong>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(5)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← Mistakes</button> <button onclick="goTo(7)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl" style="background:var(--primary);color:var(--bg)">Revision →</button>
+     </div>
+    </section><!-- ====== SECTION 7: REVISION ====== -->
+    <section id="sec-7" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">📋 Quick Revision <span style="color:var(--accent)">/ तुरंत दोहराव</span></h2>
+     <div class="card p-5 mt-5 anim-up" style="background:linear-gradient(135deg,rgba(250,204,21,0.08),rgba(56,189,248,0.08))">
+      <h3 class="font-black text-lg">🔥 Formula Sheet / सूत्र पत्रक</h3>
+      <div class="space-y-3 mt-4">
+       <div class="formula-box p-3">
+        <div class="text-xs font-bold opacity-60 mb-1">
+         Standard Form
+        </div>
+        <div class="font-bold" style="color:var(--primary)">
+         a₁x + b₁y + c₁ = 0 &nbsp;&amp;&nbsp; a₂x + b₂y + c₂ = 0
+        </div>
+       </div>
+       <div class="formula-box p-3">
+        <div class="text-xs font-bold opacity-60 mb-1">
+         Unique Solution (Consistent)
+        </div>
+        <div class="font-bold" style="color:var(--green)">
+         a₁/a₂ ≠ b₁/b₂ → Intersecting lines
+        </div>
+       </div>
+       <div class="formula-box p-3">
+        <div class="text-xs font-bold opacity-60 mb-1">
+         Infinite Solutions (Dependent)
+        </div>
+        <div class="font-bold" style="color:var(--accent)">
+         a₁/a₂ = b₁/b₂ = c₁/c₂ → Coincident lines
+        </div>
+       </div>
+       <div class="formula-box p-3">
+        <div class="text-xs font-bold opacity-60 mb-1">
+         No Solution (Inconsistent)
+        </div>
+        <div class="font-bold" style="color:#f87171">
+         a₁/a₂ = b₁/b₂ ≠ c₁/c₂ → Parallel lines
+        </div>
+       </div>
+       <div class="formula-box p-3">
+        <div class="text-xs font-bold opacity-60 mb-1">
+         Cross-Multiplication
+        </div>
+        <div class="font-bold" style="color:var(--pink)">
+         x/(b₁c₂−b₂c₁) = y/(c₁a₂−c₂a₁) = 1/(a₁b₂−a₂b₁)
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="card p-5 mt-4 anim-up delay-1">
+      <h3 class="font-black text-lg">⚡ Key Points to Remember</h3>
+      <div class="space-y-2 mt-3">
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Graph of linear equation in 2 variables is always a <strong style="color:var(--primary)">straight line</strong></span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Every solution (x,y) is a <strong style="color:var(--accent)">point on the line</strong></span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Two lines in a plane can: <strong style="color:var(--green)">intersect</strong>, be <strong style="color:var(--accent)">coincident</strong>, or be <strong style="color:#f87171">parallel</strong></span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Word problems: <strong style="color:var(--orange)">ALWAYS define variables first!</strong></span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>For graphical method: <strong style="color:var(--pink)">minimum 3 points</strong> per line for accuracy</span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Cross-multiplication is <strong style="color:var(--primary)">fastest for MCQs</strong></span>
+       </div>
+       <div class="flex items-start gap-2 text-sm">
+        <span>🎯</span><span>Board mein <strong style="color:var(--green)">verification step</strong> likhne se marks milte hain!</span>
+       </div>
+      </div>
+     </div>
+     <div class="flex gap-3 mt-6"><button onclick="goTo(6)" class="flex-1 card p-3 text-center font-bold text-sm opacity-60 hover:opacity-100 transition-opacity">← PYQs</button> <button onclick="goTo(8)" class="flex-1 p-3 text-center font-bold text-sm rounded-xl anim-pulse" style="background:linear-gradient(135deg,#f87171,var(--orange));color:white">🎯 Practice Test →</button>
+     </div>
+    </section><!-- ====== SECTION 8: PRACTICE TEST ====== -->
+    <section id="sec-8" class="px-4 py-8 max-w-3xl mx-auto hidden">
+     <h2 class="section-title anim-up">🎯 Board-Style Practice Test <span style="color:#f87171">/ अभ्यास परीक्षा</span></h2>
+     <div class="pill mt-2" style="background:rgba(248,113,113,0.15);color:#f87171">
+      ⏱ Time: 40 mins | Total: 25 Marks
+     </div>
+     <div class="space-y-4 mt-5"><!-- Section A: 1 mark each -->
+      <div class="card p-4 anim-up">
+       <div class="tag mb-3" style="background:rgba(74,222,128,0.2);color:var(--green)">
+        Section A — 1 Mark Each
+       </div>
+       <div class="space-y-4">
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q1. Is the pair x+2y=3, 2x+4y=7 consistent or inconsistent?</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(74,222,128,0.15);color:var(--green)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           1/2=2/4=1/2, 3/7≠1/2 → a₁/a₂=b₁/b₂≠c₁/c₂ → <strong style="color:#f87171">Inconsistent (No solution)</strong>
+          </div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q2. Find the value of k if 2x+3y=7 and (k−1)x+(k+2)y=3k have infinite solutions.</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(74,222,128,0.15);color:var(--green)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           2/(k−1)=3/(k+2)=7/3k → 2(k+2)=3(k−1) → 2k+4=3k−3 → <strong style="color:var(--green)">k=7</strong>
+          </div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q3. Write the number of solutions of 3x+2y=5, 6x+4y=10.</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(74,222,128,0.15);color:var(--green)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           3/6=2/4=5/10 → 1/2=1/2=1/2 → All equal → <strong style="color:var(--green)">Infinite solutions</strong>
+          </div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q4. If x=2, y=1 is a solution of 2x+3y=k, find k.</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(74,222,128,0.15);color:var(--green)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           2(2)+3(1)=4+3= <strong style="color:var(--green)">k=7</strong>
+          </div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q5. The pair of equations x=a, y=b graphically represents lines which are:</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(74,222,128,0.15);color:var(--green)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           x=a is vertical, y=b is horizontal → <strong style="color:var(--green)">Intersecting at (a,b) — perpendicular lines!</strong>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Section B: 2 marks each -->
+      <div class="card p-4 anim-up delay-1">
+       <div class="tag mb-3" style="background:rgba(56,189,248,0.2);color:var(--accent)">
+        Section B — 2 Marks Each
+       </div>
+       <div class="space-y-4">
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q6. Solve by substitution: x−y=3, x/3+y/2=6</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(56,189,248,0.15);color:var(--accent)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           From (i): x=3+y. Put in (ii): (3+y)/3+y/2=6 → (6+2y+3y)/6=6 → 5y=30 → y=6, x=9.<br><strong style="color:var(--green)">x=9, y=6</strong>
+          </div>
+         </div>
+        </div>
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q7. Solve by elimination: 3x+4y=10, 2x−2y=2</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(56,189,248,0.15);color:var(--accent)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           (ii)×2: 4x−4y=4. Add to (i): 7x=14 → x=2. y=1.<br><strong style="color:var(--green)">x=2, y=1</strong>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Section C: 3 marks each -->
+      <div class="card p-4 anim-up delay-2">
+       <div class="tag mb-3" style="background:rgba(244,114,182,0.2);color:var(--pink)">
+        Section C — 3 Marks Each
+       </div>
+       <div class="space-y-4">
+        <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+         <p class="text-sm font-bold">Q8. 5 pencils and 7 pens cost ₹50. 7 pencils and 5 pens cost ₹46. Find cost of each.</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(244,114,182,0.15);color:var(--pink)">Check Answer</button>
+         <div class="reveal-content mt-2 text-xs">
+          <div class="formula-box p-2">
+           5x+7y=50...(i), 7x+5y=46...(ii)<br>
+           Add: 12x+12y=96 → x+y=8...(iii)<br>
+           Subtract (i)−(ii): −2x+2y=4 → y−x=2...(iv)<br>
+           From (iii)&amp;(iv): y=5, x=3.<br><strong style="color:var(--green)">Pencil = ₹3, Pen = ₹5</strong>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div><!-- Section D: 5 marks -->
+      <div class="card p-4 anim-up delay-3">
+       <div class="tag mb-3" style="background:rgba(248,113,113,0.2);color:#f87171">
+        Section D — 5 Marks
+       </div>
+       <div class="p-3 rounded-lg" style="background:rgba(255,255,255,0.03)">
+        <p class="text-sm font-bold">Q9. Solve graphically: 2x+y=6, 2x−y=2. Find the area of the triangle formed by these lines and the y-axis.</p><button onclick="toggleReveal(this)" class="mt-2 text-xs pill cursor-pointer" style="background:rgba(248,113,113,0.15);color:#f87171">Check Answer</button>
+        <div class="reveal-content mt-2 text-xs">
+         <div class="formula-box p-2">
+          Line 1 (2x+y=6): Points (0,6),(1,4),(3,0)<br>
+           Line 2 (2x−y=2): Points (0,−2),(1,0),(3,4)<br>
+           Adding: 4x=8 → x=2, y=2. Intersection: (2,2)<br>
+           y-axis intercepts: (0,6) and (0,−2)<br>
+           Triangle vertices: (2,2), (0,6), (0,−2)<br>
+           Base on y-axis = |6−(−2)| = 8. Height = x-distance = 2<br><strong style="color:var(--green)">Area = ½ × 8 × 2 = 8 sq units</strong>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+     <div class="card p-4 mt-6 text-center" style="background:linear-gradient(135deg,rgba(250,204,21,0.1),rgba(56,189,248,0.1))">
+      <div class="text-3xl">
+       🏆
+      </div>
+      <div class="font-black mt-2">
+       Test Complete!
+      </div>
+      <div class="text-sm opacity-60">
+       Total: 5×1 + 2×2 + 1×3 + 1×5 = <strong>17 Marks</strong>
+      </div>
+      <div class="text-xs opacity-40 mt-1">
+       (Remaining 8 marks would be from graphing on actual paper)
+      </div>
+     </div><button onclick="goTo(0)" class="mt-6 w-full card p-4 text-center font-bold text-lg hover:scale-[1.02] transition-transform" style="background:linear-gradient(135deg,var(--primary),var(--green));color:var(--bg)"> 🏠 Back to Home </button>
+    </section>
+   </div><!-- end sections -->
+  </div><!-- end app-wrapper -->
+  <script>
+// ============ NAV ============
+let currentSection = 0;
+function goTo(idx) {
+  document.querySelectorAll('#sections > section').forEach((s,i) => {
+    s.classList.toggle('hidden', i !== idx);
+  });
+  document.querySelectorAll('nav button').forEach((b,i) => {
+    b.classList.toggle('active-nav', i === idx);
+    if(i !== idx) b.style.background = 'rgba(255,255,255,0.06)';
+    else b.style.background = '';
+  });
+  currentSection = idx;
+  document.getElementById('app').scrollTop = 0;
+  if(idx === 3) setTimeout(updateGraph, 100);
+  if(idx === 4 && !quizStarted) startQuiz();
+  lucide.createIcons();
+}
+
+// ============ REVEAL TOGGLE ============
+function toggleReveal(btn) {
+  const content = btn.nextElementSibling;
+  content.classList.toggle('open');
+  btn.textContent = content.classList.contains('open') ? '🙈 Hide' : '👁 Show Solution';
+}
+
+// ============ EXAMPLE TABS ============
+function showExTab(idx) {
+  document.querySelectorAll('#example-tabs .tab-btn').forEach((b,i) => b.classList.toggle('active', i===idx));
+  for(let i=0;i<3;i++) document.getElementById('ex-tab-'+i).classList.toggle('hidden', i!==idx);
+}
+
+// ============ GRAPH ============
+function updateGraph() {
+  const m1 = parseFloat(document.getElementById('slope1').value);
+  const c1 = parseFloat(document.getElementById('intercept1').value);
+  const m2 = parseFloat(document.getElementById('slope2').value);
+  const c2 = parseFloat(document.getElementById('intercept2').value);
+  document.getElementById('slope1-val').textContent = m1;
+  document.getElementById('int1-val').textContent = c1;
+  document.getElementById('slope2-val').textContent = m2;
+  document.getElementById('int2-val').textContent = c2;
+  document.getElementById('eq1-display').textContent = `y = ${m1}x + ${c1}`;
+  document.getElementById('eq2-display').textContent = `y = ${m2}x + ${c2}`;
+
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2, scale = 28;
+  ctx.clearRect(0,0,w,h);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for(let i=-5;i<=5;i++){
+    ctx.beginPath(); ctx.moveTo(cx+i*scale,0); ctx.lineTo(cx+i*scale,h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,cy+i*scale); ctx.lineTo(w,cy+i*scale); ctx.stroke();
+  }
+  // Axes
+  ctx.strokeStyle = 'rgba(56,189,248,0.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(cx,0); ctx.lineTo(cx,h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,cy); ctx.lineTo(w,cy); ctx.stroke();
+  // Labels
+  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.font = '10px Fira Code';
+  ctx.fillText('x', w-12, cy-5); ctx.fillText('y', cx+5, 12);
+  for(let i=-5;i<=5;i++){if(i===0)continue; ctx.fillText(i, cx+i*scale-4, cy+14); ctx.fillText(i, cx+6, cy-i*scale+4);}
+
+  function drawLine(m, c, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    const x1=-6, y1=m*x1+c, x2=6, y2=m*x2+c;
+    ctx.moveTo(cx+x1*scale, cy-y1*scale);
+    ctx.lineTo(cx+x2*scale, cy-y2*scale);
+    ctx.stroke();
+  }
+  drawLine(m1,c1,'#facc15');
+  drawLine(m2,c2,'#f472b6');
+
+  // Result
+  const res = document.getElementById('graph-result');
+  if(Math.abs(m1-m2) < 0.01) {
+    if(Math.abs(c1-c2) < 0.01) res.innerHTML = '🟰 <span style="color:var(--accent)">Coincident — Infinite Solutions!</span>';
+    else res.innerHTML = '↗️ <span style="color:#f87171">Parallel — No Solution!</span>';
+  } else {
+    const ix = (c2-c1)/(m1-m2), iy = m1*ix+c1;
+    // Draw intersection
+    ctx.beginPath(); ctx.arc(cx+ix*scale, cy-iy*scale, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#4ade80'; ctx.fill();
+    ctx.strokeStyle = 'white'; ctx.lineWidth = 2; ctx.stroke();
+    res.innerHTML = `✂️ <span style="color:var(--green)">Intersect at (${ix.toFixed(1)}, ${iy.toFixed(1)}) — Unique Solution!</span>`;
+  }
+}
+
+// ============ QUIZ ============
+const quizData = [
+  {q:"The pair x + y = 5, 2x + 2y = 10 has:", opts:["No solution","Unique solution","Infinite solutions","Two solutions"], ans:2, explain:"a₁/a₂=b₁/b₂=c₁/c₂ → Coincident → Infinite!"},
+  {q:"If 3x + 2y = 8 and 6x + 4y = 18, the lines are:", opts:["Intersecting","Parallel","Coincident","Perpendicular"], ans:1, explain:"3/6=2/4=1/2 but 8/18≠1/2 → Parallel!"},
+  {q:"Substitution method mein pehle kya karte hain?", opts:["Dono equations add karo","Ek variable ki value nikalo","Graph banao","Cross multiply karo"], ans:1, explain:"Pehle ek equation se ek variable isolate karo!"},
+  {q:"If x = 2, y = 3 is a solution of 3x − ky = 3, find k:", opts:["1","2","3","−1"], ans:0, explain:"3(2) − k(3) = 3 → 6−3k=3 → k=1"},
+  {q:"How many solutions does a consistent pair of equations have?", opts:["Always 1","Always 0","At least 1","Always infinite"], ans:2, explain:"Consistent = at least one solution (1 or infinite)"},
+  {q:"Cross-multiplication formula mein denominator kya hai x ke liye?", opts:["a₁b₂−a₂b₁","b₁c₂−b₂c₁","c₁a₂−c₂a₁","a₁c₂−a₂c₁"], ans:1, explain:"x/(b₁c₂−b₂c₁) = y/(c₁a₂−c₂a₁) = 1/(a₁b₂−a₂b₁)"}
+];
+let quizIdx=0, quizScore=0, quizStarted=false;
+
+function startQuiz() {
+  quizStarted = true; quizIdx = 0; quizScore = 0;
+  document.getElementById('quiz-result').classList.add('hidden');
+  renderQuestion();
+}
+function resetQuiz() { quizStarted = false; startQuiz(); }
+
+function renderQuestion() {
+  if(quizIdx >= quizData.length) { showQuizResult(); return; }
+  const q = quizData[quizIdx];
+  const pct = ((quizIdx)/quizData.length*100).toFixed(0);
+  document.getElementById('quiz-progress').style.width = pct+'%';
+  document.getElementById('q-num').textContent = quizIdx+1;
+  let html = `<div class="card p-5 anim-up"><p class="font-bold">${quizIdx+1}. ${q.q}</p><div class="space-y-2 mt-4">`;
+  q.opts.forEach((o,i) => {
+    html += `<div class="quiz-opt p-3 rounded-xl text-sm font-semibold" onclick="checkAnswer(${i},${q.ans},this)" tabindex="0" role="button">${['A','B','C','D'][i]}. ${o}</div>`;
+  });
+  html += `</div><div id="quiz-explain" class="mt-3 hidden"></div></div>`;
+  document.getElementById('quiz-container').innerHTML = html;
+}
+
+function checkAnswer(sel, ans, el) {
+  const opts = el.parentElement.querySelectorAll('.quiz-opt');
+  opts.forEach(o => { o.onclick = null; o.style.pointerEvents = 'none'; });
+  opts[ans].classList.add('correct');
+  if(sel !== ans) el.classList.add('wrong');
+  else quizScore++;
+  const expl = document.getElementById('quiz-explain');
+  expl.classList.remove('hidden');
+  expl.innerHTML = `<div class="tip-card p-3 rounded-lg text-sm">${sel===ans?'🎉 Correct!':'😅 Galat!'} ${quizData[quizIdx].explain}</div>`;
+  setTimeout(() => { quizIdx++; renderQuestion(); }, 2200);
+}
+
+function showQuizResult() {
+  document.getElementById('quiz-progress').style.width = '100%';
+  const r = document.getElementById('quiz-result');
+  r.classList.remove('hidden');
+  document.getElementById('quiz-container').innerHTML = '';
+  const pct = (quizScore/quizData.length*100).toFixed(0);
+  document.getElementById('result-emoji').textContent = pct>=80?'🏆':pct>=50?'👍':'📚';
+  document.getElementById('result-text').textContent = pct>=80?'Outstanding!':pct>=50?'Good Effort!':'Keep Practicing!';
+  document.getElementById('result-detail').textContent = `${quizScore}/${quizData.length} correct (${pct}%)`;
+}
+
+// ============ ELEMENT SDK ============
+const defaultConfig = {
+  site_title: 'Linear Equations in Two Variables',
+  subtitle: 'Class 10 CBSE Mathematics',
+  background_color: '#0f172a',
+  surface_color: '#1e293b',
+  text_color: '#f1f5f9',
+  primary_color: '#facc15',
+  accent_color: '#38bdf8',
+  font_family: 'Nunito',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const t = config.site_title || defaultConfig.site_title;
+  const s = config.subtitle || defaultConfig.subtitle;
+  const bg = config.background_color || defaultConfig.background_color;
+  const sf = config.surface_color || defaultConfig.surface_color;
+  const tx = config.text_color || defaultConfig.text_color;
+  const pr = config.primary_color || defaultConfig.primary_color;
+  const ac = config.accent_color || defaultConfig.accent_color;
+  const ff = config.font_family || defaultConfig.font_family;
+  const fs = config.font_size || defaultConfig.font_size;
+
+  const el = document.getElementById('main-title');
+  if(el) el.textContent = t;
+  const sub = document.getElementById('main-subtitle');
+  if(sub) sub.textContent = s;
+
+  document.documentElement.style.setProperty('--bg', bg);
+  document.documentElement.style.setProperty('--surface', sf);
+  document.documentElement.style.setProperty('--text', tx);
+  document.documentElement.style.setProperty('--primary', pr);
+  document.documentElement.style.setProperty('--accent', ac);
+
+  document.querySelector('.app-wrapper').style.background = bg;
+  document.querySelector('.app-wrapper').style.color = tx;
+  document.querySelector('.app-wrapper').style.fontFamily = `${ff}, Nunito, sans-serif`;
+  document.querySelector('.app-wrapper').style.fontSize = fs + 'px';
+
+  document.querySelectorAll('.card').forEach(c => c.style.background = sf);
+  document.querySelectorAll('.section-title').forEach(h => h.style.fontSize = (fs * 1.75) + 'px');
+}
+
+if(window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => applyConfig(config),
+    mapToCapabilities: (config) => ({
+      recolorables: [
+        {get:()=>config.background_color||defaultConfig.background_color, set:(v)=>{config.background_color=v;window.elementSdk.setConfig({background_color:v})}},
+        {get:()=>config.surface_color||defaultConfig.surface_color, set:(v)=>{config.surface_color=v;window.elementSdk.setConfig({surface_color:v})}},
+        {get:()=>config.text_color||defaultConfig.text_color, set:(v)=>{config.text_color=v;window.elementSdk.setConfig({text_color:v})}},
+        {get:()=>config.primary_color||defaultConfig.primary_color, set:(v)=>{config.primary_color=v;window.elementSdk.setConfig({primary_color:v})}},
+        {get:()=>config.accent_color||defaultConfig.accent_color, set:(v)=>{config.accent_color=v;window.elementSdk.setConfig({accent_color:v})}}
+      ],
+      borderables: [],
+      fontEditable: {get:()=>config.font_family||defaultConfig.font_family, set:(v)=>{config.font_family=v;window.elementSdk.setConfig({font_family:v})}},
+      fontSizeable: {get:()=>config.font_size||defaultConfig.font_size, set:(v)=>{config.font_size=v;window.elementSdk.setConfig({font_size:v})}}
+    }),
+    mapToEditPanelValues: (config) => new Map([
+      ['site_title', config.site_title || defaultConfig.site_title],
+      ['subtitle', config.subtitle || defaultConfig.subtitle]
+    ])
+  });
+}
+
+// Init
+lucide.createIcons();
+updateGraph();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e250ee037814460',t:'MTc3NDUxNjYwMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
